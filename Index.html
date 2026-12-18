@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Votação A, B, C, D</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --color-A: #2563eb;
+      --color-B: #16a34a;
+      --color-C: #d97706;
+      --color-D: #7c3aed;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #111827;
+      color: #ffffff;
+    }
+
+    .status-line {
+      text-align: center;
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 500;
+      min-height: 24px;
+    }
+
+    .status-line.voted {
+      color: #065f46;
+      font-weight: 600;
+    }
+
+    .status-line.error {
+      color: #b91c1c;
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .opt-btn {
+      appearance: none;
+      width: 100%;
+      min-height: 155px;
+      border: 4px solid transparent;
+      border-radius: 20px;
+      background: var(--accent);
+      color: #ffffff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, opacity 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+      font-family: inherit;
+    }
+
+    .opt-btn[data-opt="A"] { --accent: var(--color-A); }
+    .opt-btn[data-opt="B"] { --accent: var(--color-B); }
+    .opt-btn[data-opt="C"] { --accent: var(--color-C); }
+    .opt-btn[data-opt="D"] { --accent: var(--color-D); }
+
+    .opt-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.16);
+    }
+
+    .opt-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .opt-btn:disabled {
+      cursor: default;
+    }
+
+    .opt-btn.selected {
+      border-color: #111827;
+      box-shadow: 0 0 0 4px rgba(17, 24, 39, 0.2);
+    }
+
+    .opt-btn.dimmed {
+      opacity: 0.32;
+      filter: grayscale(35%);
+      box-shadow: none;
+    }
+
+    .letter {
+      font-size: 4rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .your-vote-tag {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 4px 12px;
+      border-radius: 999px;
+      display: none;
+    }
+
+    .opt-btn.selected .your-vote-tag {
+      display: inline-block;
+    }
+
+    .footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .footer-status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .credit {
+      font-size: 0.8rem;
+      color: var(--muted);
+      opacity: 0.85;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    @media (max-width: 480px) {
+      .header h1 { font-size: 1.1rem; }
+      .opt-btn { min-height: 130px; }
+      .letter { font-size: 3.3rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Escolha sua alternativa</h1>
+      <span class="badge" id="roundBadge">Rodada 1</span>
+    </div>
+
+    <div class="status-line" id="statusLine">Conectando...</div>
+
+    <div class="grid">
+      <button type="button" class="opt-btn" data-opt="A" disabled>
+        <span class="letter">A</span>
+        <span class="your-vote-tag">✓ Seu voto</span>
+      </button>
+
+      <button type="button" class="opt-btn" data-opt="B" disabled>
+        <span class="letter">B</span>
+        <span class="your-vote-tag">✓ Seu voto</span>
+      </button>
+
+      <button type="button" class="opt-btn" data-opt="C" disabled>
+        <span class="letter">C</span>
+        <span class="your-vote-tag">✓ Seu voto</span>
+      </button>
+
+      <button type="button" class="opt-btn" data-opt="D" disabled>
+        <span class="letter">D</span>
+        <span class="your-vote-tag">✓ Seu voto</span>
+      </button>
+    </div>
+
+    <div class="footer">
+      <div class="footer-status">
+        <span class="dot"></span>
+        <span>Libera automaticamente na próxima questão</span>
+      </div>
+      <div class="credit">Elaborado por prof. Fábio Tremea Cichelero</div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/CODIGOIMPLANTACAOSCRIPTXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX/exec';
+
+    let currentToken = null;
+    let currentRound = null;
+    let isSubmitting = false;
+    let memoryVote = null;
+    let pollTimer = null;
+    let pollToken = 0;
+    let noticeMsg = '';
+    let noticeType = '';
+    let noticeTimer = null;
+
+    const buttons = Array.from(document.querySelectorAll('.opt-btn'));
+    const roundBadge = document.getElementById('roundBadge');
+    const statusLine = document.getElementById('statusLine');
+
+    function getSavedVote() {
+      try {
+        const raw = localStorage.getItem('poll_my_vote');
+        return raw ? JSON.parse(raw) : memoryVote;
+      } catch (e) {
+        return memoryVote;
+      }
+    }
+
+    function setSavedVote(token, option) {
+      memoryVote = { token: token, option: option };
+      try {
+        localStorage.setItem('poll_my_vote', JSON.stringify(memoryVote));
+      } catch (e) {}
+    }
+
+    function clearSavedVote() {
+      memoryVote = null;
+      try {
+        localStorage.removeItem('poll_my_vote');
+      } catch (e) {}
+    }
+
+    function showNotice(msg, isError) {
+      noticeMsg = msg;
+      noticeType = isError ? 'error' : 'voted';
+      clearTimeout(noticeTimer);
+      updateStatusLine();
+      noticeTimer = setTimeout(function () {
+        noticeMsg = '';
+        noticeType = '';
+        updateStatusLine();
+      }, 3500);
+    }
+
+    function updateStatusLine() {
+      if (noticeMsg) {
+        statusLine.textContent = noticeMsg;
+        statusLine.className = 'status-line ' + noticeType;
+        return;
+      }
+      if (currentToken === null) {
+        statusLine.textContent = 'Conectando...';
+        statusLine.className = 'status-line';
+        return;
+      }
+      const saved = getSavedVote();
+      if (saved && saved.token === currentToken) {
+        statusLine.textContent = 'Você votou na alternativa ' + saved.option + '. Aguarde a próxima questão.';
+        statusLine.className = 'status-line voted';
+      } else if (isSubmitting) {
+        statusLine.textContent = 'Registrando seu voto...';
+        statusLine.className = 'status-line';
+      } else {
+        statusLine.textContent = 'Toque em uma alternativa para registrar seu voto.';
+        statusLine.className = 'status-line';
+      }
+    }
+
+    function updateButtonsLock() {
+      const saved = getSavedVote();
+      const hasVoted = saved && saved.token === currentToken;
+      buttons.forEach(function (btn) {
+        const opt = btn.getAttribute('data-opt');
+        btn.disabled = currentToken === null || hasVoted || isSubmitting;
+        btn.classList.toggle('selected', Boolean(hasVoted && saved.option === opt));
+        btn.classList.toggle('dimmed', Boolean(hasVoted && saved.option !== opt));
+      });
+    }
+
+    function renderState(state) {
+      if (!state || typeof state.token === 'undefined') return;
+      const changedToken = currentToken !== null && currentToken !== state.token;
+      currentToken = state.token;
+      currentRound = state.round;
+
+      const saved = getSavedVote();
+      if (saved && saved.token !== currentToken) {
+        clearSavedVote();
+      }
+
+      roundBadge.textContent = 'Rodada ' + currentRound;
+      updateButtonsLock();
+      updateStatusLine();
+
+      if (changedToken) {
+        showNotice('Nova questão liberada! Escolha sua alternativa.', false);
+      }
+    }
+
+    function handleVote(opt) {
+      if (currentToken === null || isSubmitting) return;
+      const saved = getSavedVote();
+      if (saved && saved.token === currentToken) return;
+
+      isSubmitting = true;
+      pollToken++;
+      updateButtonsLock();
+      updateStatusLine();
+
+      fetch(API_URL, {
+        method: 'POST',
+        credentials: 'omit',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'vote',
+          option: opt,
+          token: currentToken
+        })
+      })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (res) {
+          isSubmitting = false;
+          if (!res) {
+            updateButtonsLock();
+            showNotice('Erro inesperado. Tente novamente.', true);
+            return;
+          }
+          if (res.ok) {
+            setSavedVote(res.state.token, opt);
+            currentToken = res.state.token;
+            renderState(res.state);
+            showNotice('Voto registrado na alternativa ' + opt + '!', false);
+          } else if (res.outdated) {
+            clearSavedVote();
+            currentToken = res.state.token;
+            renderState(res.state);
+            showNotice('Nova questão iniciada! Toque novamente para votar.', false);
+          } else {
+            if (res.state) renderState(res.state);
+            else updateButtonsLock();
+            showNotice(res.error || 'Não foi possível votar.', true);
+          }
+        })
+        .catch(function () {
+          isSubmitting = false;
+          updateButtonsLock();
+          showNotice('Erro de conexão. Tente novamente.', true);
+        });
+    }
+
+    function schedulePoll() {
+      clearTimeout(pollTimer);
+      pollTimer = setTimeout(fetchState, 2500);
+    }
+
+    function fetchState() {
+      clearTimeout(pollTimer);
+      if (isSubmitting) {
+        schedulePoll();
+        return;
+      }
+      const myToken = ++pollToken;
+      const sep = API_URL.indexOf('?') === -1 ? '?' : '&';
+      const url = API_URL + sep + 'action=studentState&t=' + Date.now();
+
+      fetch(url, {
+        method: 'GET',
+        credentials: 'omit',
+        redirect: 'follow'
+      })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (state) {
+          if (myToken === pollToken && !isSubmitting && state) {
+            renderState(state);
+          }
+          schedulePoll();
+        })
+        .catch(function () {
+          if (currentToken === null) {
+            statusLine.textContent = 'Erro de conexão. Tentando novamente...';
+            statusLine.className = 'status-line error';
+          }
+          schedulePoll();
+        });
+    }
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        handleVote(btn.getAttribute('data-opt'));
+      });
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) {
+        fetchState();
+      }
+    });
+
+    fetchState();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resultados — Painel do Professor</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --color-A: #2563eb;
+      --color-B: #16a34a;
+      --color-C: #d97706;
+      --color-D: #7c3aed;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    /* Tela de bloqueio */
+    .lock-screen {
+      min-height: calc(100vh - 40px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lock-screen.hidden {
+      display: none;
+    }
+
+    .lock-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 390px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .lock-card h1 {
+      font-size: 1.4rem;
+      font-weight: 800;
+    }
+
+    .lock-card p {
+      font-size: 0.94rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .lock-card input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1.05rem;
+      text-align: center;
+      letter-spacing: 0.14em;
+      outline: none;
+    }
+
+    .lock-card input:focus {
+      border-color: #111827;
+    }
+
+    .lock-error {
+      color: #dc2626;
+      font-size: 0.88rem;
+      font-weight: 600;
+      min-height: 19px;
+    }
+
+    .btn-unlock {
+      width: 100%;
+      background: #111827;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn-unlock:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    .btn-unlock:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    /* Painel principal */
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .container.hidden {
+      display: none;
+    }
+
+    .header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .header h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: #f3f4f6;
+      color: #374151;
+    }
+
+    .badge.total {
+      background: #111827;
+      color: #ffffff;
+    }
+
+    .btn-lock {
+      background: #ffffff;
+      color: #374151;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-lock:hover {
+      background: #f9fafb;
+      border-color: #9ca3af;
+    }
+
+    .btn-lock.hidden {
+      display: none;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .header h1 {
+        font-size: 1.25rem;
+      }
+    }
+
+    .result-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .result-card[data-opt="A"] { --accent: var(--color-A); }
+    .result-card[data-opt="B"] { --accent: var(--color-B); }
+    .result-card[data-opt="C"] { --accent: var(--color-C); }
+    .result-card[data-opt="D"] { --accent: var(--color-D); }
+
+    .opt-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .letter {
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 2rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stats {
+      text-align: right;
+    }
+
+    .pct {
+      font-size: 2.35rem;
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--text);
+    }
+
+    .count {
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 20px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .status-note {
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 600;
+      min-height: 22px;
+      color: #065f46;
+    }
+
+    .status-note.error {
+      color: #b91c1c;
+    }
+
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 2px;
+    }
+
+    .live-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #10b981;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-reset-votes {
+      background: #ffffff;
+      color: #1d4ed8;
+      border: 1.5px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-reset-votes:hover {
+      background: #eff6ff;
+      border-color: #3b82f6;
+    }
+
+    .btn-reset-all {
+      background: #ffffff;
+      color: #dc2626;
+      border: 1.5px solid #fecaca;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-reset-all:hover {
+      background: #fef2f2;
+      border-color: #ef4444;
+    }
+
+    /* Faixa de histórico CSV */
+    .history-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .history-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .history-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .history-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .history-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-hist {
+      background: #f9fafb;
+      color: #1f2937;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 13px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-hist:hover:not(:disabled) {
+      background: #f3f4f6;
+      border-color: #d1d5db;
+    }
+
+    .btn-hist.primary {
+      background: #111827;
+      color: #ffffff;
+      border-color: #111827;
+    }
+
+    .btn-hist.primary:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    .btn-hist.danger {
+      color: #dc2626;
+      border-color: #fecaca;
+      background: #ffffff;
+    }
+
+    .btn-hist.danger:hover:not(:disabled) {
+      background: #fef2f2;
+      border-color: #ef4444;
+    }
+
+    .btn-hist:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    .credit {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      opacity: 0.85;
+      padding-top: 2px;
+    }
+
+    /* Modais */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 22px;
+      width: 100%;
+      max-width: 390px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal.wide {
+      max-width: 640px;
+    }
+
+    .modal h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .modal p {
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .csv-area {
+      width: 100%;
+      min-height: 220px;
+      padding: 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: #111827;
+      background: #f9fafb;
+      resize: vertical;
+      outline: none;
+    }
+
+    .modal-error {
+      color: #dc2626;
+      font-size: 0.86rem;
+      font-weight: 600;
+      min-height: 18px;
+    }
+
+    .history-feedback {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #065f46;
+      min-height: 18px;
+    }
+
+    .history-feedback.error {
+      color: #dc2626;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .modal-actions.spread {
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      background: #f3f4f6;
+      color: #374151;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-confirm {
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-confirm.danger {
+      background: #dc2626;
+    }
+
+    .btn-confirm:disabled,
+    .btn-secondary:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+  <div class="lock-screen" id="lockScreen">
+    <div class="lock-card">
+      <h1>Painel do Professor</h1>
+      <p>Digite o PIN para abrir os resultados e liberar os controles de reset e histórico.</p>
+      <input type="password" id="lockPinInput" inputmode="numeric" placeholder="PIN" autocomplete="off">
+      <div class="lock-error" id="lockError"></div>
+      <button type="button" class="btn-unlock" id="unlockBtn">Desbloquear resultados</button>
+    </div>
+  </div>
+
+  <div class="container hidden" id="dashboard">
+    <div class="header">
+      <h1>Resultados da votação</h1>
+      <div class="badges">
+        <span class="badge" id="roundBadge">Rodada 1</span>
+        <span class="badge total" id="totalBadge">Total: 0 respostas</span>
+        <button type="button" class="btn-lock hidden" id="lockBtn">Bloquear</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="result-card" data-opt="A">
+        <div class="opt-top">
+          <div class="letter">A</div>
+          <div class="stats">
+            <div class="pct" id="pct-A">0,0%</div>
+            <div class="count" id="cnt-A">0 votos</div>
+          </div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="bar-A"></div></div>
+      </div>
+
+      <div class="result-card" data-opt="B">
+        <div class="opt-top">
+          <div class="letter">B</div>
+          <div class="stats">
+            <div class="pct" id="pct-B">0,0%</div>
+            <div class="count" id="cnt-B">0 votos</div>
+          </div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="bar-B"></div></div>
+      </div>
+
+      <div class="result-card" data-opt="C">
+        <div class="opt-top">
+          <div class="letter">C</div>
+          <div class="stats">
+            <div class="pct" id="pct-C">0,0%</div>
+            <div class="count" id="cnt-C">0 votos</div>
+          </div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="bar-C"></div></div>
+      </div>
+
+      <div class="result-card" data-opt="D">
+        <div class="opt-top">
+          <div class="letter">D</div>
+          <div class="stats">
+            <div class="pct" id="pct-D">0,0%</div>
+            <div class="count" id="cnt-D">0 votos</div>
+          </div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="bar-D"></div></div>
+      </div>
+    </div>
+
+    <div class="status-note" id="statusNote"></div>
+
+    <div class="footer">
+      <div class="live-indicator">
+        <span class="dot"></span>
+        <span>Atualização ao vivo</span>
+      </div>
+      <div class="footer-actions">
+        <button type="button" class="btn-reset-votes" id="openResetVotesBtn">Nova questão (zerar votos)</button>
+        <button type="button" class="btn-reset-all" id="openResetAllBtn">Zerar votos e rodadas</button>
+      </div>
+    </div>
+
+    <div class="history-panel">
+      <div class="history-info">
+        <span class="history-title">Histórico (CSV)</span>
+        <span class="history-sub"><span id="historyCountText">0 rodadas salvas</span> · salvo automaticamente ao zerar com votos</span>
+      </div>
+      <div class="history-actions">
+        <button type="button" class="btn-hist" id="saveRoundBtn">Salvar rodada atual</button>
+        <button type="button" class="btn-hist" id="openHistoryBtn">Ver / Copiar</button>
+        <button type="button" class="btn-hist primary" id="downloadCsvBtn">Baixar CSV</button>
+      </div>
+    </div>
+
+    <div class="credit">Elaborado por prof. Fábio Tremea Cichelero</div>
+  </div>
+
+  <!-- Modal de confirmação (reset ou limpar histórico) -->
+  <div class="modal-backdrop" id="confirmModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 id="modalTitle">Confirmar</h2>
+      <p id="modalDesc"></p>
+      <div class="modal-error" id="modalError"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="cancelConfirmBtn">Cancelar</button>
+        <button type="button" class="btn-confirm" id="confirmActionBtn">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de histórico CSV -->
+  <div class="modal-backdrop" id="historyModal" aria-hidden="true">
+    <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+      <h2 id="historyModalTitle">Histórico em CSV</h2>
+      <p>Formato: <strong>timestamp,rodada,votosA,votosB,votosC,votosD</strong></p>
+      <textarea class="csv-area" id="csvTextarea" readonly spellcheck="false"></textarea>
+      <div class="history-feedback" id="historyFeedback"></div>
+      <div class="modal-actions spread">
+        <button type="button" class="btn-hist danger" id="clearHistoryBtn">Limpar histórico</button>
+        <div class="btn-group">
+          <button type="button" class="btn-secondary" id="closeHistoryBtn">Fechar</button>
+          <button type="button" class="btn-hist" id="copyCsvBtn">Copiar</button>
+          <button type="button" class="btn-hist primary" id="modalDownloadCsvBtn">Baixar .csv</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const OPTIONS = ['A', 'B', 'C', 'D'];
+    let unlockedPin = '';
+    let isUnlocked = false;
+    let isUnlocking = false;
+    let isBusy = false;
+    let pendingAction = ''; // 'reset_votes' | 'reset_all' | 'clear_history'
+    let currentHistoryRows = 0;
+    let pollTimer = null;
+    let pollToken = 0;
+    let noticeTimer = null;
+
+    const lockScreen = document.getElementById('lockScreen');
+    const lockPinInput = document.getElementById('lockPinInput');
+    const unlockBtn = document.getElementById('unlockBtn');
+    const lockError = document.getElementById('lockError');
+
+    const dashboard = document.getElementById('dashboard');
+    const lockBtn = document.getElementById('lockBtn');
+    const roundBadge = document.getElementById('roundBadge');
+    const totalBadge = document.getElementById('totalBadge');
+    const statusNote = document.getElementById('statusNote');
+
+    const openResetVotesBtn = document.getElementById('openResetVotesBtn');
+    const openResetAllBtn = document.getElementById('openResetAllBtn');
+
+    const historyCountText = document.getElementById('historyCountText');
+    const saveRoundBtn = document.getElementById('saveRoundBtn');
+    const openHistoryBtn = document.getElementById('openHistoryBtn');
+    const downloadCsvBtn = document.getElementById('downloadCsvBtn');
+
+    const confirmModal = document.getElementById('confirmModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalDesc = document.getElementById('modalDesc');
+    const modalError = document.getElementById('modalError');
+    const cancelConfirmBtn = document.getElementById('cancelConfirmBtn');
+    const confirmActionBtn = document.getElementById('confirmActionBtn');
+
+    const historyModal = document.getElementById('historyModal');
+    const csvTextarea = document.getElementById('csvTextarea');
+    const historyFeedback = document.getElementById('historyFeedback');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const closeHistoryBtn = document.getElementById('closeHistoryBtn');
+    const copyCsvBtn = document.getElementById('copyCsvBtn');
+    const modalDownloadCsvBtn = document.getElementById('modalDownloadCsvBtn');
+
+    function formatPct(n) {
+      return (Number(n) || 0).toFixed(1).replace('.', ',') + '%';
+    }
+
+    function showNotice(msg, isError) {
+      statusNote.textContent = msg;
+      statusNote.className = isError ? 'status-note error' : 'status-note';
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(function () {
+        statusNote.textContent = '';
+      }, 4000);
+    }
+
+    function clearDisplayedData() {
+      roundBadge.textContent = 'Rodada -';
+      totalBadge.textContent = 'Total: 0 respostas';
+      statusNote.textContent = '';
+      currentHistoryRows = 0;
+      historyCountText.textContent = '0 rodadas salvas';
+      csvTextarea.value = '';
+      historyFeedback.textContent = '';
+      OPTIONS.forEach(function (opt) {
+        document.getElementById('pct-' + opt).textContent = '0,0%';
+        document.getElementById('cnt-' + opt).textContent = '0 votos';
+        document.getElementById('bar-' + opt).style.width = '0%';
+      });
+    }
+
+    function renderState(state) {
+      if (!state) return;
+      roundBadge.textContent = 'Rodada ' + state.round;
+      totalBadge.textContent = 'Total: ' + state.total + (state.total === 1 ? ' resposta' : ' respostas');
+      lockBtn.classList.toggle('hidden', state.pinRequired === false);
+
+      const rows = Number(state.historyRows) || 0;
+      currentHistoryRows = rows;
+      historyCountText.textContent = rows === 1 ? '1 rodada salva' : rows + ' rodadas salvas';
+
+      OPTIONS.forEach(function (opt) {
+        const pct = state.percentages[opt] || 0;
+        const cnt = state.counts[opt] || 0;
+        document.getElementById('pct-' + opt).textContent = formatPct(pct);
+        document.getElementById('cnt-' + opt).textContent = cnt + (cnt === 1 ? ' voto' : ' votos');
+        document.getElementById('bar-' + opt).style.width = pct + '%';
+      });
+    }
+
+    function enterDashboard(pin, state) {
+      unlockedPin = pin;
+      isUnlocked = true;
+      lockError.textContent = '';
+      lockPinInput.value = '';
+      lockScreen.classList.add('hidden');
+      dashboard.classList.remove('hidden');
+      renderState(state);
+      schedulePoll();
+    }
+
+    function lockDashboard(message) {
+      isUnlocked = false;
+      unlockedPin = '';
+      isBusy = false;
+      pollToken++;
+      clearTimeout(pollTimer);
+      clearTimeout(noticeTimer);
+      closeConfirmModal(true);
+      closeHistoryModal();
+      clearDisplayedData();
+      dashboard.classList.add('hidden');
+      lockScreen.classList.remove('hidden');
+      lockError.textContent = message || '';
+      lockPinInput.value = '';
+      setTimeout(function () { lockPinInput.focus(); }, 50);
+    }
+
+    function attemptUnlock() {
+      if (isUnlocking || isUnlocked) return;
+      const pin = lockPinInput.value;
+      lockError.textContent = '';
+      isUnlocking = true;
+      unlockBtn.disabled = true;
+      unlockBtn.textContent = 'Verificando...';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          isUnlocking = false;
+          unlockBtn.disabled = false;
+          unlockBtn.textContent = 'Desbloquear resultados';
+          if (res && res.ok) {
+            enterDashboard(pin, res.state);
+          } else {
+            lockError.textContent = (res && res.error) ? res.error : 'PIN incorreto.';
+            lockPinInput.select();
+          }
+        })
+        .withFailureHandler(function () {
+          isUnlocking = false;
+          unlockBtn.disabled = false;
+          unlockBtn.textContent = 'Desbloquear resultados';
+          lockError.textContent = 'Erro de conexão. Tente novamente.';
+        })
+        .getPollState(pin);
+    }
+
+    function checkIfPinDisabled() {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!isUnlocked && !isUnlocking && res && res.ok) {
+            enterDashboard('', res.state);
+          }
+        })
+        .getPollState('');
+    }
+
+    function openConfirmModal(action) {
+      if (!isUnlocked) return;
+      pendingAction = action;
+      modalError.textContent = '';
+
+      if (action === 'reset_all') {
+        modalTitle.textContent = 'Zerar votos e rodadas';
+        modalDesc.textContent = 'A rodada atual (se tiver votos) será salva no histórico CSV. Zerar as respostas e voltar para a Rodada 1?';
+        confirmActionBtn.textContent = 'Zerar tudo';
+        confirmActionBtn.classList.add('danger');
+      } else if (action === 'clear_history') {
+        modalTitle.textContent = 'Limpar histórico CSV';
+        modalDesc.textContent = 'Tem certeza que deseja apagar todas as linhas salvas no histórico? Baixe o CSV antes se precisar guardá-lo.';
+        confirmActionBtn.textContent = 'Apagar histórico';
+        confirmActionBtn.classList.add('danger');
+      } else {
+        modalTitle.textContent = 'Nova questão (zerar votos)';
+        modalDesc.textContent = 'A rodada atual (se tiver votos) será salva no histórico CSV. Zerar as respostas e avançar para a próxima rodada?';
+        confirmActionBtn.textContent = 'Zerar e avançar';
+        confirmActionBtn.classList.remove('danger');
+      }
+
+      confirmModal.classList.add('open');
+      confirmModal.setAttribute('aria-hidden', 'false');
+      setTimeout(function () { confirmActionBtn.focus(); }, 50);
+    }
+
+    function closeConfirmModal(force) {
+      if (isBusy && !force) return;
+      confirmModal.classList.remove('open');
+      confirmModal.setAttribute('aria-hidden', 'true');
+      pendingAction = '';
+    }
+
+    function handleConfirmAction() {
+      if (!isUnlocked || isBusy || !pendingAction) return;
+      const action = pendingAction;
+      modalError.textContent = '';
+      isBusy = true;
+      pollToken++;
+      clearTimeout(pollTimer);
+      confirmActionBtn.disabled = true;
+      cancelConfirmBtn.disabled = true;
+
+      if (action === 'clear_history') {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            isBusy = false;
+            confirmActionBtn.disabled = false;
+            cancelConfirmBtn.disabled = false;
+            if (res && res.ok) {
+              closeConfirmModal(true);
+              renderState(res.state);
+              showNotice('Histórico CSV apagado.', false);
+              schedulePoll();
+            } else if (res && res.unauthorized) {
+              lockDashboard('Sessão bloqueada. Digite o PIN atual.');
+            } else {
+              modalError.textContent = (res && res.error) ? res.error : 'Não foi possível limpar o histórico.';
+              schedulePoll();
+            }
+          })
+          .withFailureHandler(function () {
+            isBusy = false;
+            confirmActionBtn.disabled = false;
+            cancelConfirmBtn.disabled = false;
+            modalError.textContent = 'Erro de conexão. Tente novamente.';
+            schedulePoll();
+          })
+          .clearHistory(unlockedPin);
+        return;
+      }
+
+      const resetRound = action === 'reset_all';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          isBusy = false;
+          confirmActionBtn.disabled = false;
+          cancelConfirmBtn.disabled = false;
+          if (res && res.ok) {
+            closeConfirmModal(true);
+            renderState(res.state);
+            if (res.historyWarning) {
+              showNotice(res.historyWarning, true);
+            } else if (resetRound) {
+              showNotice(
+                res.savedHistory
+                  ? 'Rodada salva no histórico! Votos e rodadas zerados.'
+                  : 'Votos e rodadas zerados! De volta à Rodada 1.',
+                false
+              );
+            } else {
+              showNotice(
+                res.savedHistory
+                  ? 'Rodada salva no histórico! Rodada ' + res.state.round + ' liberada.'
+                  : 'Votos zerados! Rodada ' + res.state.round + ' liberada.',
+                false
+              );
+            }
+            schedulePoll();
+          } else if (res && res.unauthorized) {
+            lockDashboard('Sessão bloqueada. Digite o PIN atual.');
+          } else {
+            modalError.textContent = (res && res.error) ? res.error : 'Não foi possível zerar.';
+            schedulePoll();
+          }
+        })
+        .withFailureHandler(function () {
+          isBusy = false;
+          confirmActionBtn.disabled = false;
+          cancelConfirmBtn.disabled = false;
+          modalError.textContent = 'Erro de conexão. Tente novamente.';
+          schedulePoll();
+        })
+        .resetPoll(unlockedPin, resetRound);
+    }
+
+    function handleSaveCurrentRound() {
+      if (!isUnlocked || isBusy) return;
+      isBusy = true;
+      pollToken++;
+      clearTimeout(pollTimer);
+      saveRoundBtn.disabled = true;
+      saveRoundBtn.textContent = 'Salvando...';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          isBusy = false;
+          saveRoundBtn.disabled = false;
+          saveRoundBtn.textContent = 'Salvar rodada atual';
+          if (res && res.ok) {
+            renderState(res.state);
+            showNotice('Rodada salva: ' + res.line, false);
+            schedulePoll();
+          } else if (res && res.unauthorized) {
+            lockDashboard('Sessão bloqueada. Digite o PIN atual.');
+          } else {
+            if (res && res.state) renderState(res.state);
+            showNotice((res && res.error) ? res.error : 'Não foi possível salvar a rodada.', true);
+            schedulePoll();
+          }
+        })
+        .withFailureHandler(function () {
+          isBusy = false;
+          saveRoundBtn.disabled = false;
+          saveRoundBtn.textContent = 'Salvar rodada atual';
+          showNotice('Erro de conexão ao salvar rodada.', true);
+          schedulePoll();
+        })
+        .saveCurrentRound(unlockedPin);
+    }
+
+    function setHistoryModalButtons(enabled, hasRows) {
+      copyCsvBtn.disabled = !enabled;
+      modalDownloadCsvBtn.disabled = !enabled;
+      clearHistoryBtn.disabled = !enabled || !hasRows;
+    }
+
+    function openHistoryModal() {
+      if (!isUnlocked) return;
+      historyFeedback.textContent = '';
+      csvTextarea.value = 'Carregando histórico...';
+      setHistoryModalButtons(false, false);
+      historyModal.classList.add('open');
+      historyModal.setAttribute('aria-hidden', 'false');
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!isUnlocked) return;
+          if (res && res.ok) {
+            csvTextarea.value = res.csv;
+            currentHistoryRows = Number(res.rows) || 0;
+            historyCountText.textContent = currentHistoryRows === 1
+              ? '1 rodada salva'
+              : currentHistoryRows + ' rodadas salvas';
+            setHistoryModalButtons(true, currentHistoryRows > 0);
+            if (currentHistoryRows === 0) {
+              historyFeedback.textContent = 'Nenhuma rodada salva ainda (apenas o cabeçalho).';
+              historyFeedback.className = 'history-feedback';
+            }
+          } else if (res && res.unauthorized) {
+            lockDashboard('Sessão bloqueada. Digite o PIN atual.');
+          } else {
+            csvTextarea.value = '';
+            historyFeedback.textContent = (res && res.error) ? res.error : 'Erro ao carregar histórico.';
+            historyFeedback.className = 'history-feedback error';
+          }
+        })
+        .withFailureHandler(function () {
+          csvTextarea.value = '';
+          historyFeedback.textContent = 'Erro de conexão ao carregar histórico.';
+          historyFeedback.className = 'history-feedback error';
+        })
+        .getHistoryCsv(unlockedPin);
+    }
+
+    function closeHistoryModal() {
+      historyModal.classList.remove('open');
+      historyModal.setAttribute('aria-hidden', 'true');
+      historyFeedback.textContent = '';
+    }
+
+    function triggerDownload(csvText) {
+      const now = new Date();
+      const pad = function (n) { return String(n).padStart(2, '0'); };
+      const dateStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+      const filename = 'votacao_' + dateStr + '.csv';
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+
+    function handleDirectDownload() {
+      if (!isUnlocked) return;
+      downloadCsvBtn.disabled = true;
+      downloadCsvBtn.textContent = 'Baixando...';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          downloadCsvBtn.disabled = false;
+          downloadCsvBtn.textContent = 'Baixar CSV';
+          if (res && res.ok) {
+            if (!res.rows) {
+              showNotice('Nenhuma rodada salva ainda para baixar.', true);
+              return;
+            }
+            try {
+              triggerDownload(res.csv);
+              showNotice('Arquivo CSV baixado (' + res.rows + (res.rows === 1 ? ' rodada).' : ' rodadas).'), false);
+            } catch (e) {
+              showNotice('Download bloqueado pelo navegador. Use "Ver / Copiar".', true);
+            }
+          } else if (res && res.unauthorized) {
+            lockDashboard('Sessão bloqueada. Digite o PIN atual.');
+          } else {
+            showNotice((res && res.error) ? res.error : 'Não foi possível baixar o CSV.', true);
+          }
+        })
+        .withFailureHandler(function () {
+          downloadCsvBtn.disabled = false;
+          downloadCsvBtn.textContent = 'Baixar CSV';
+          showNotice('Erro de conexão ao baixar CSV.', true);
+        })
+        .getHistoryCsv(unlockedPin);
+    }
+
+    function fallbackCopy() {
+      csvTextarea.focus();
+      csvTextarea.select();
+      try {
+        const ok = document.execCommand('copy');
+        historyFeedback.textContent = ok
+          ? 'CSV copiado para a área de transferência!'
+          : 'Selecione o texto acima e copie com Ctrl+C.';
+        historyFeedback.className = ok ? 'history-feedback' : 'history-feedback error';
+      } catch (e) {
+        historyFeedback.textContent = 'Selecione o texto acima e copie com Ctrl+C.';
+        historyFeedback.className = 'history-feedback error';
+      }
+    }
+
+    function copyCsvText() {
+      const text = csvTextarea.value;
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(function () {
+            historyFeedback.textContent = 'CSV copiado para a área de transferência!';
+            historyFeedback.className = 'history-feedback';
+          })
+          .catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    }
+
+    function schedulePoll() {
+      clearTimeout(pollTimer);
+      if (!isUnlocked) return;
+      pollTimer = setTimeout(fetchPoll, 2000);
+    }
+
+    function fetchPoll() {
+      clearTimeout(pollTimer);
+      if (!isUnlocked || isBusy) {
+        if (isUnlocked) schedulePoll();
+        return;
+      }
+      const myToken = ++pollToken;
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!isUnlocked || myToken !== pollToken || isBusy) return;
+          if (res && res.ok) {
+            renderState(res.state);
+            schedulePoll();
+          } else if (res && res.unauthorized) {
+            lockDashboard('Sessão bloqueada. Digite o PIN atual.');
+          } else {
+            schedulePoll();
+          }
+        })
+        .withFailureHandler(function () {
+          if (isUnlocked && myToken === pollToken) {
+            schedulePoll();
+          }
+        })
+        .getPollState(unlockedPin);
+    }
+
+    unlockBtn.addEventListener('click', attemptUnlock);
+    lockPinInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') attemptUnlock();
+    });
+
+    lockBtn.addEventListener('click', function () {
+      lockDashboard('');
+    });
+
+    openResetVotesBtn.addEventListener('click', function () {
+      openConfirmModal('reset_votes');
+    });
+
+    openResetAllBtn.addEventListener('click', function () {
+      openConfirmModal('reset_all');
+    });
+
+    saveRoundBtn.addEventListener('click', handleSaveCurrentRound);
+    openHistoryBtn.addEventListener('click', openHistoryModal);
+    downloadCsvBtn.addEventListener('click', handleDirectDownload);
+
+    cancelConfirmBtn.addEventListener('click', function () {
+      closeConfirmModal(false);
+    });
+    confirmActionBtn.addEventListener('click', handleConfirmAction);
+
+    confirmModal.addEventListener('click', function (e) {
+      if (e.target === confirmModal) closeConfirmModal(false);
+    });
+
+    closeHistoryBtn.addEventListener('click', closeHistoryModal);
+    copyCsvBtn.addEventListener('click', copyCsvText);
+    modalDownloadCsvBtn.addEventListener('click', function () {
+      if (!csvTextarea.value) return;
+      try {
+        triggerDownload(csvTextarea.value);
+        historyFeedback.textContent = 'Download iniciado!';
+        historyFeedback.className = 'history-feedback';
+      } catch (e) {
+        historyFeedback.textContent = 'Download bloqueado neste ambiente. Use "Copiar".';
+        historyFeedback.className = 'history-feedback error';
+      }
+    });
+    clearHistoryBtn.addEventListener('click', function () {
+      closeHistoryModal();
+      openConfirmModal('clear_history');
+    });
+    historyModal.addEventListener('click', function (e) {
+      if (e.target === historyModal) closeHistoryModal();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (confirmModal.classList.contains('open')) {
+        if (e.key === 'Escape') closeConfirmModal(false);
+        if (e.key === 'Enter') handleConfirmAction();
+      } else if (historyModal.classList.contains('open')) {
+        if (e.key === 'Escape') closeHistoryModal();
+      }
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && isUnlocked) {
+        fetchPoll();
+      }
+    });
+
+    lockPinInput.focus();
+    checkIfPinDisabled();
+  </script>
+</body>
+</html>
